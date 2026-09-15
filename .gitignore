@@ -3,3 +3,4 @@ dist/
 server/data/config.json
 .DS_Store
 *.log
+.idea/
