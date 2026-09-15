@@ -220,13 +220,22 @@ async function moveTask(source, id, columnId) {
   const db = await connect(source);
   const stamp = new Date();
   const now = sqlTimestamp(stamp);
+  const movedAt = stamp.toISOString();
+  const p = (index) => (db.type === 'postgres' ? `$${index}` : '?');
   try {
-    const current = await db.query(`SELECT column_id FROM scrum_tasks WHERE id = ${db.type === 'postgres' ? '$1' : '?'}`, [id]);
-    if (!current.length) throw new Error('Task not found');
-    const from = current[0].column_id;
-    await db.query(`UPDATE scrum_tasks SET column_id = ${db.type === 'postgres' ? '$1' : '?'}, updated_at = ${db.type === 'postgres' ? '$2' : '?'} WHERE id = ${db.type === 'postgres' ? '$3' : '?'}`, [columnId, now, id]);
-    await db.query(`INSERT INTO scrum_task_movements (id,task_id,from_column_id,to_column_id,moved_at) VALUES (${placeholders(db.type, 5)})`, [randomUUID(), id, from, columnId, now]);
-    return { id, from_column_id: from, to_column_id: columnId, moved_at: stamp.toISOString() };
+    // Moving a main task cascades to all of its sub-tasks; moving a sub-task
+    // only affects itself (sub-tasks have no children of their own).
+    const rows = await db.query(`SELECT id, column_id FROM scrum_tasks WHERE (id = ${p(1)} OR parent_id = ${p(2)}) AND deleted_at IS NULL`, [id, id]);
+    const main = rows.find((row) => row.id === id);
+    if (!main) throw new Error('Task not found');
+    const moved = [];
+    for (const row of rows) {
+      if (row.column_id === columnId) continue;
+      await db.query(`UPDATE scrum_tasks SET column_id = ${p(1)}, updated_at = ${p(2)} WHERE id = ${p(3)}`, [columnId, now, row.id]);
+      await db.query(`INSERT INTO scrum_task_movements (id,task_id,from_column_id,to_column_id,moved_at) VALUES (${placeholders(db.type, 5)})`, [randomUUID(), row.id, row.column_id, columnId, now]);
+      moved.push({ id: row.id, from_column_id: row.column_id, to_column_id: columnId, moved_at: movedAt });
+    }
+    return { id, from_column_id: main.column_id, to_column_id: columnId, moved_at: movedAt, moved };
   } finally { await db.close(); }
 }
 

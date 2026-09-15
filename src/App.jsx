@@ -82,6 +82,33 @@ function loadDemo() {
   catch { return makeDemoBoard() }
 }
 
+// Move a task and all of its sub-tasks to a column inside a cloned board (demo mode).
+// The main task is processed last so it ends up first in the movement list.
+function applyMoveLocal(next, id, target, stamp) {
+  const related = next.tasks.filter((item) => item.id === id || item.parent_id === id)
+  related.sort((a, b) => Number(a.id === id) - Number(b.id === id))
+  for (const item of related) {
+    if (item.column_id === target) continue
+    next.movements.unshift({ id: newId(), task_id: item.id, from_column_id: item.column_id, to_column_id: target, moved_at: stamp })
+    item.column_id = target
+    item.updated_at = stamp
+  }
+}
+
+// Apply a /tasks/:id/move API result (main task plus cascaded sub-tasks) to a cloned board.
+function applyMoveResult(next, result, fallbackId) {
+  const mainId = result.id || fallbackId
+  const moved = result.moved && result.moved.length
+    ? [...result.moved]
+    : [{ id: mainId, from_column_id: result.from_column_id, to_column_id: result.to_column_id, moved_at: result.moved_at }]
+  moved.sort((a, b) => Number(a.id === mainId) - Number(b.id === mainId))
+  for (const move of moved) {
+    const item = next.tasks.find((task) => task.id === move.id)
+    if (item) { item.column_id = move.to_column_id; item.updated_at = move.moved_at }
+    next.movements.unshift({ id: newId(), task_id: move.id, from_column_id: move.from_column_id, to_column_id: move.to_column_id, moved_at: move.moved_at })
+  }
+}
+
 async function api(path, options = {}) {
   const response = await fetch(`/api${path}`, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
@@ -220,7 +247,7 @@ function BoardPage({ board, onNew, onNewSubtask, onEdit, onMove, onHistory, onCo
             <section key={column.id} className="min-w-0 border-r first:border-l" onMouseLeave={hidePreview}>
               <div className="flex h-14 items-center justify-between px-4">
                 <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wide uppercase"><span className="size-1.5 rounded-full" style={{ background: column.color }} />{column.name}<span className="font-normal text-muted-foreground">{items.length}</span></div>
-                {Number(column.is_todo) ? <Tooltip><TooltipTrigger asChild><Button size="icon-sm" variant="outline" onClick={onNew} aria-label="Create task"><Plus /></Button></TooltipTrigger><TooltipContent>Create task in To do</TooltipContent></Tooltip> : null}
+                {Number(column.is_todo) ? <Tooltip><TooltipTrigger asChild><Button size="icon-sm" variant="outline" onClick={() => onNew(projectFilter)} aria-label="Create task"><Plus /></Button></TooltipTrigger><TooltipContent>Create task in To do</TooltipContent></Tooltip> : null}
               </div>
               <div className="px-2">{items.length ? items.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0)).map((item) => <TaskCard key={item.id} item={item} board={{ ...board, columns }} view={view} columnIndex={index} onEdit={onEdit} onMove={onMove} onNewSubtask={onNewSubtask} onHoverEnter={handleCardEnter} onHoverLeave={handleCardLeave} onSuppressPreview={hidePreview} />) : <div className="border-t px-3 py-8 text-[11px] text-muted-foreground">No tasks in this column</div>}</div>
             </section>
@@ -477,9 +504,9 @@ export function App() {
     return () => clearTimeout(timer)
   }, [noteContent, noteLoaded, demo, config.activeDatasourceId])
 
-  const newTask = () => {
+  const newTask = (projectId = '') => {
     const todo = board.columns.find((item) => Number(item.is_todo)) || board.columns[0]
-    setTaskValue({ title: '', content: '', requester: '', requested_at: inputDate(new Date().toISOString()), expected_finish: '', project_id: '', priority_id: board.priorities[1]?.id || board.priorities[0]?.id, column_id: todo?.id, parent_id: '' })
+    setTaskValue({ title: '', content: '', requester: '', requested_at: inputDate(new Date().toISOString()), expected_finish: '', project_id: projectId || '', priority_id: board.priorities[1]?.id || board.priorities[0]?.id, column_id: todo?.id, parent_id: '' })
     setLockedCreate(false)
     setTaskOpen(true)
   }
@@ -505,11 +532,15 @@ export function App() {
       } else {
         const index = next.tasks.findIndex((item) => item.id === taskValue.id); const oldColumn = next.tasks[index].column_id
         if (demo) {
-          const stamp = new Date().toISOString(); next.tasks[index] = { ...next.tasks[index], ...payload, updated_at: stamp }
-          if (oldColumn !== payload.column_id) next.movements.unshift({ id: newId(), task_id: taskValue.id, from_column_id: oldColumn, to_column_id: payload.column_id, moved_at: stamp })
+          const stamp = new Date().toISOString()
+          if (oldColumn !== payload.column_id) applyMoveLocal(next, taskValue.id, payload.column_id, stamp)
+          next.tasks[index] = { ...next.tasks[index], ...payload, updated_at: stamp }
         } else {
           const updated = await api(`/tasks/${taskValue.id}`, { method: 'PUT', body: payload }); next.tasks[index] = { ...next.tasks[index], ...updated }
-          if (oldColumn !== payload.column_id) { const movement = await api(`/tasks/${taskValue.id}/move`, { method: 'POST', body: { columnId: payload.column_id } }); next.tasks[index].column_id = payload.column_id; next.movements.unshift({ ...movement, task_id: taskValue.id, id: newId() }) }
+          if (oldColumn !== payload.column_id) {
+            const movement = await api(`/tasks/${taskValue.id}/move`, { method: 'POST', body: { columnId: payload.column_id } })
+            applyMoveResult(next, movement, taskValue.id)
+          }
         }
       }
       demo ? persistDemo(next) : setBoard(next); setTaskOpen(false); notify('Task saved')
@@ -518,9 +549,9 @@ export function App() {
 
   const moveTask = async (id, target) => {
     try {
-      const next = structuredClone(board); const item = next.tasks.find((task) => task.id === id); const from = item.column_id
-      if (demo) { const stamp = new Date().toISOString(); item.column_id = target; item.updated_at = stamp; next.movements.unshift({ id: newId(), task_id: id, from_column_id: from, to_column_id: target, moved_at: stamp }); persistDemo(next) }
-      else { const movement = await api(`/tasks/${id}/move`, { method: 'POST', body: { columnId: target } }); item.column_id = target; item.updated_at = movement.moved_at; next.movements.unshift({ ...movement, task_id: id, id: newId() }); setBoard(next) }
+      const next = structuredClone(board)
+      if (demo) { applyMoveLocal(next, id, target, new Date().toISOString()); persistDemo(next) }
+      else { const movement = await api(`/tasks/${id}/move`, { method: 'POST', body: { columnId: target } }); applyMoveResult(next, movement, id); setBoard(next) }
     } catch (error) { notify(error.message, true) }
   }
 
