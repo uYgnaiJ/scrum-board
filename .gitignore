@@ -1,6 +1,30 @@
+# Dependencies and build output
 node_modules/
 dist/
-server/data/config.json
-.DS_Store
-*.log
+src-tauri/target/
+src-tauri/runtime/
+src-tauri/gen/
+
+# Local workspace data, connections and backups
+server/data/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Local toolchain and editor files
+.desktop-build/
 .idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

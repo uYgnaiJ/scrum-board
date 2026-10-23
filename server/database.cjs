@@ -2,6 +2,9 @@ const mysql = require('mysql2/promise');
 const pg = require('pg');
 const { Client } = pg;
 const { randomUUID } = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DATA_DIR, sqlitePath } = require('./storage.cjs');
 
 // TIMESTAMP (without time zone) columns are written as UTC wall-clock strings.
 // pg-types would parse them in the process-local timezone by default, shifting
@@ -10,19 +13,60 @@ pg.types.setTypeParser(1114, (value) => (value === null ? value : new Date(`${va
 
 const TABLE_DEFINITIONS = {
   scrum_meta: ['schema_version', 'updated_at'],
+  scrum_users: ['id', 'username', 'password', 'created_at', 'board_version'],
   scrum_columns: ['id', 'name', 'color', 'position', 'is_todo', 'created_at'],
   scrum_projects: ['id', 'parent_id', 'name', 'created_at'],
   scrum_priorities: ['id', 'name', 'color', 'position', 'created_at'],
   scrum_tasks: ['id', 'parent_id', 'title', 'content', 'requester', 'expected_finish', 'requested_at', 'project_id', 'priority_id', 'column_id', 'created_at', 'updated_at', 'deleted_at'],
-  scrum_task_movements: ['id', 'task_id', 'from_column_id', 'to_column_id', 'moved_at'],
+  scrum_task_movements: ['id', 'task_id', 'from_column_id', 'to_column_id', 'moved_at', 'event_type', 'task_title', 'details'],
   scrum_notes: ['id', 'content', 'updated_at'],
 };
+const OWNED_TABLES = Object.keys(TABLE_DEFINITIONS).filter((name) => !['scrum_meta', 'scrum_users'].includes(name));
+for (const table of OWNED_TABLES) TABLE_DEFINITIONS[table].push('user_id');
+TABLE_DEFINITIONS.scrum_tasks.push('version');
+TABLE_DEFINITIONS.scrum_notes.push('version');
 
 function sqlTimestamp(value = new Date()) {
   return new Date(value).toISOString().slice(0, 19).replace('T', ' ');
 }
 
 async function connect(source) {
+  if (source.type === 'sqlite') {
+    const filename = sqlitePath(source);
+    const { DatabaseSync } = require('node:sqlite');
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const client = new DatabaseSync(filename);
+    try {
+      client.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;');
+    } catch (error) {
+      client.close();
+      throw error;
+    }
+    return {
+      type: 'sqlite',
+      raw: client,
+      query: async (text, params = []) => {
+        const statement = client.prepare(text);
+        if (!statement.columns().length) { statement.run(...params); return []; }
+        return statement.all(...params).map((row) => {
+          // SQLite returns text timestamps; expose the same UTC instants as pg/mysql.
+          for (const key of Object.keys(row)) {
+            if ((key.endsWith('_at') || key === 'expected_finish') && typeof row[key] === 'string') {
+              const value = row[key].replace(' ', 'T');
+              row[key] = new Date(/[zZ]$|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value}Z`).toISOString();
+            }
+          }
+          return row;
+        });
+      },
+      close: () => client.close(),
+    };
+  }
+  if (!['mysql', 'postgres'].includes(source.type)) {
+    const error = new Error('Unsupported database engine');
+    error.status = 400;
+    throw error;
+  }
   if (source.type === 'postgres') {
     const client = new Client({
       host: source.host,
@@ -81,7 +125,11 @@ async function inspectSchema(db, source) {
   const params = db.type === 'postgres' ? tableNames : [source.database, ...tableNames];
   const offsetMarks = db.type === 'postgres' ? marks : placeholders(db.type, tableNames.length, 2);
   const query = `SELECT table_name, column_name FROM information_schema.columns WHERE ${scope} AND table_name IN (${offsetMarks})`;
-  const rows = await db.query(query, params);
+  const rows = db.type === 'sqlite'
+    ? (await Promise.all(tableNames.map(async (table) =>
+      (await db.query(`PRAGMA table_info(${table})`)).map((column) => ({ table_name: table, column_name: column.name }))
+    ))).flat()
+    : await db.query(query, params);
   const found = new Map();
   rows.forEach((row) => {
     const table = row.table_name || row.TABLE_NAME;
@@ -109,42 +157,25 @@ async function createSchema(db) {
     `CREATE TABLE IF NOT EXISTS scrum_projects (id VARCHAR(36) PRIMARY KEY, parent_id VARCHAR(36) NULL, name VARCHAR(160) NOT NULL, created_at ${dateTimeType} NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS scrum_priorities (id VARCHAR(36) PRIMARY KEY, name VARCHAR(80) NOT NULL, color VARCHAR(20) NOT NULL, position INTEGER NOT NULL, created_at ${dateTimeType} NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS scrum_tasks (id VARCHAR(36) PRIMARY KEY, parent_id VARCHAR(36) NULL, title VARCHAR(240) NOT NULL, content TEXT NULL, requester VARCHAR(160) NOT NULL, expected_finish ${dateTimeType} NULL, requested_at ${dateTimeType} NULL, project_id VARCHAR(36) NULL, priority_id VARCHAR(36) NULL, column_id VARCHAR(36) NOT NULL, created_at ${dateTimeType} NOT NULL, updated_at ${dateTimeType} NOT NULL, deleted_at ${dateTimeType} NULL)`,
-    `CREATE TABLE IF NOT EXISTS scrum_task_movements (id VARCHAR(36) PRIMARY KEY, task_id VARCHAR(36) NOT NULL, from_column_id VARCHAR(36) NULL, to_column_id VARCHAR(36) NOT NULL, moved_at ${dateTimeType} NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS scrum_task_movements (id VARCHAR(36) PRIMARY KEY, task_id VARCHAR(36) NOT NULL, from_column_id VARCHAR(36) NULL, to_column_id VARCHAR(36) NOT NULL, moved_at ${dateTimeType} NOT NULL, event_type VARCHAR(20) NULL, task_title VARCHAR(240) NULL, details ${db.type === 'mysql' ? 'LONGTEXT' : 'TEXT'} NULL)`,
     `CREATE TABLE IF NOT EXISTS scrum_notes (id VARCHAR(36) PRIMARY KEY, content TEXT NOT NULL, updated_at ${dateTimeType} NOT NULL)`,
   ];
-  for (const statement of statements) await db.query(statement);
-
-  const now = sqlTimestamp();
-  const columns = await db.query('SELECT id FROM scrum_columns');
-  if (!columns.length) {
-    const defaults = [
-      [randomUUID(), 'To do', '#6c63ff', 0, 1, now],
-      [randomUUID(), 'In progress', '#e9a23b', 1, 0, now],
-      [randomUUID(), 'Review', '#3b82f6', 2, 0, now],
-      [randomUUID(), 'Done', '#31a66a', 3, 0, now],
-    ];
-    for (const values of defaults) await db.query(`INSERT INTO scrum_columns (id,name,color,position,is_todo,created_at) VALUES (${placeholders(db.type, 6)})`, values);
-  }
-  const priorities = await db.query('SELECT id FROM scrum_priorities');
-  if (!priorities.length) {
-    const defaults = [['Low', '#78a88b'], ['Medium', '#d09b36'], ['High', '#de6a4c'], ['Critical', '#c94b6d']];
-    for (let i = 0; i < defaults.length; i += 1) {
-      await db.query(`INSERT INTO scrum_priorities (id,name,color,position,created_at) VALUES (${placeholders(db.type, 5)})`, [randomUUID(), defaults[i][0], defaults[i][1], i, now]);
+  statements.push(`CREATE TABLE IF NOT EXISTS scrum_users (id VARCHAR(36) PRIMARY KEY, username VARCHAR(80) NOT NULL UNIQUE, password VARCHAR(200) NOT NULL, created_at ${dateTimeType} NOT NULL, board_version INTEGER NOT NULL DEFAULT 0)`);
+  for (let statement of statements) {
+    if (OWNED_TABLES.some((table) => statement.startsWith('CREATE TABLE IF NOT EXISTS ' + table + ' '))) {
+      const version = /scrum_tasks |scrum_notes /.test(statement) ? ', version INTEGER NOT NULL DEFAULT 1' : '';
+      statement = statement.slice(0, -1) + ', user_id VARCHAR(36) NULL' + version + ')';
     }
+    await db.query(statement + (db.type === 'mysql' ? ' ENGINE=InnoDB' : ''));
   }
-  const projects = await db.query('SELECT id FROM scrum_projects');
-  if (!projects.length) {
-    const projectId = randomUUID();
-    await db.query(`INSERT INTO scrum_projects (id,parent_id,name,created_at) VALUES (${placeholders(db.type, 4)})`, [projectId, null, 'General', now]);
-    await db.query(`INSERT INTO scrum_projects (id,parent_id,name,created_at) VALUES (${placeholders(db.type, 4)})`, [randomUUID(), projectId, 'Main', now]);
-  }
-  const existingMeta = await db.query('SELECT schema_version FROM scrum_meta');
-  if (!existingMeta.length) await db.query(`INSERT INTO scrum_meta (schema_version,updated_at) VALUES (${placeholders(db.type, 2)})`, ['1', now]);
+
 }
 
 async function migrateSchema(db, missingColumns) {
   const dateTimeType = db.type === 'mysql' ? 'DATETIME' : 'TIMESTAMP';
-  const migrations = { 'scrum_tasks.requested_at': dateTimeType };
+  const migrations = { 'scrum_tasks.requested_at': dateTimeType + ' NULL', 'scrum_tasks.version': 'INTEGER NOT NULL DEFAULT 1', 'scrum_notes.version': 'INTEGER NOT NULL DEFAULT 1' };
+  Object.assign(migrations, { 'scrum_task_movements.event_type': 'VARCHAR(20) NULL', 'scrum_task_movements.task_title': 'VARCHAR(240) NULL', 'scrum_task_movements.details': (db.type === 'mysql' ? 'LONGTEXT' : 'TEXT') + ' NULL' });
+  for (const table of OWNED_TABLES) migrations[`${table}.user_id`] = 'VARCHAR(36) NULL';
   for (const key of missingColumns) {
     if (!migrations[key]) {
       const error = new Error(`Existing Scrum tables are incompatible: ${key}`);
@@ -152,167 +183,49 @@ async function migrateSchema(db, missingColumns) {
       throw error;
     }
     const [table, column] = key.split('.');
-    await db.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${migrations[key]} NULL`);
+    await db.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${migrations[key]}`);
   }
 }
 
 async function ensureSchema(source) {
   const db = await connect(source);
   try {
+    if (db.type === 'mysql') {
+      const tables = await db.query('SELECT table_name, engine FROM information_schema.tables WHERE table_schema = ?', [source.database]);
+      if (tables.some((row) => TABLE_DEFINITIONS[row.table_name || row.TABLE_NAME] && String(row.engine || row.ENGINE).toLowerCase() !== 'innodb')) {
+        throw Object.assign(new Error('账号隔离和并发保护要求 Scrum 表使用 InnoDB。请先备份并转换表引擎后升级。'), { status: 409, code: 'TRANSACTIONAL_ENGINE_REQUIRED' });
+      }
+    }
     let inspection = await inspectSchema(db, source);
     if (!inspection.valid) {
+      // Take a consistent backup (including WAL contents) before touching an
+      // existing SQLite schema. A failed backup aborts migration.
+      if (db.type === 'sqlite' && inspection.missingTables.length < Object.keys(TABLE_DEFINITIONS).length) {
+        const { backup } = require('node:sqlite');
+        const directory = path.join(DATA_DIR, 'backups');
+        fs.mkdirSync(directory, { recursive: true });
+        const filename = `${path.basename(sqlitePath(source))}.before-users-${Date.now()}-${randomUUID()}.sqlite`;
+        await backup(db.raw, path.join(directory, filename));
+      }
       if (inspection.missingTables.length) await createSchema(db);
       if (inspection.missingColumns.length) await migrateSchema(db, inspection.missingColumns);
       inspection = await inspectSchema(db, source);
     }
+    for (const table of OWNED_TABLES) {
+      const name = `${table}_user_idx`;
+      if (db.type === 'mysql') {
+        const found = await db.query('SELECT index_name FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?', [source.database, table, name]);
+        if (!found.length) await db.query(`CREATE INDEX ${name} ON ${table} (user_id)`);
+      } else await db.query(`CREATE INDEX IF NOT EXISTS ${name} ON ${table} (user_id)`);
+    }
+    const now = sqlTimestamp();
+    const suffix = db.type === 'mysql' ? 'ON DUPLICATE KEY UPDATE schema_version=VALUES(schema_version)' : 'ON CONFLICT (schema_version) DO NOTHING';
+    await db.query(`INSERT INTO scrum_meta (schema_version,updated_at) VALUES (${placeholders(db.type, 2)}) ${suffix}`, ['users-v1', now]);
     return inspection;
   } finally {
     await db.close();
   }
 }
 
-async function loadBoard(source) {
-  const db = await connect(source);
-  try {
-    const [columns, projects, priorities, tasks, movements] = await Promise.all([
-      db.query('SELECT * FROM scrum_columns ORDER BY position'),
-      db.query('SELECT * FROM scrum_projects ORDER BY created_at'),
-      db.query('SELECT * FROM scrum_priorities ORDER BY position'),
-      db.query('SELECT * FROM scrum_tasks WHERE deleted_at IS NULL ORDER BY updated_at DESC'),
-      db.query('SELECT * FROM scrum_task_movements ORDER BY moved_at DESC'),
-    ]);
-    return { columns, projects, priorities, tasks, movements };
-  } finally {
-    await db.close();
-  }
-}
-
-async function createTask(source, task) {
-  const db = await connect(source);
-  const id = randomUUID();
-  const stamp = new Date();
-  const now = sqlTimestamp(stamp);
-  const nowIso = stamp.toISOString();
-  try {
-    const values = [id, task.parent_id || null, task.title, task.content || null, task.requester, task.expected_finish ? sqlTimestamp(task.expected_finish) : null, task.requested_at ? sqlTimestamp(task.requested_at) : null, task.project_id || null, task.priority_id || null, task.column_id, now, now, null];
-    await db.query(`INSERT INTO scrum_tasks (id,parent_id,title,content,requester,expected_finish,requested_at,project_id,priority_id,column_id,created_at,updated_at,deleted_at) VALUES (${placeholders(db.type, values.length)})`, values);
-    await db.query(`INSERT INTO scrum_task_movements (id,task_id,from_column_id,to_column_id,moved_at) VALUES (${placeholders(db.type, 5)})`, [randomUUID(), id, null, task.column_id, now]);
-    return { ...task, id, created_at: nowIso, updated_at: nowIso, deleted_at: null };
-  } finally { await db.close(); }
-}
-
-async function updateTask(source, task) {
-  const db = await connect(source);
-  const stamp = new Date();
-  const now = sqlTimestamp(stamp);
-  try {
-    const fields = ['parent_id', 'title', 'content', 'requester', 'expected_finish', 'requested_at', 'project_id', 'priority_id'];
-    const values = fields.map((key) => (key === 'expected_finish' || key === 'requested_at') && task[key] ? sqlTimestamp(task[key]) : (task[key] || null));
-    const assignments = fields.map((field, index) => `${field} = ${db.type === 'postgres' ? `$${index + 1}` : '?'}`);
-    const updateIndex = values.length + 1;
-    const idIndex = values.length + 2;
-    await db.query(`UPDATE scrum_tasks SET ${assignments.join(', ')}, updated_at = ${db.type === 'postgres' ? `$${updateIndex}` : '?'} WHERE id = ${db.type === 'postgres' ? `$${idIndex}` : '?'}`, [...values, now, task.id]);
-    return { ...task, updated_at: stamp.toISOString() };
-  } finally { await db.close(); }
-}
-
-async function moveTask(source, id, columnId) {
-  const db = await connect(source);
-  const stamp = new Date();
-  const now = sqlTimestamp(stamp);
-  const movedAt = stamp.toISOString();
-  const p = (index) => (db.type === 'postgres' ? `$${index}` : '?');
-  try {
-    // Moving a main task cascades to all of its sub-tasks; moving a sub-task
-    // only affects itself (sub-tasks have no children of their own).
-    const rows = await db.query(`SELECT id, column_id FROM scrum_tasks WHERE (id = ${p(1)} OR parent_id = ${p(2)}) AND deleted_at IS NULL`, [id, id]);
-    const main = rows.find((row) => row.id === id);
-    if (!main) throw new Error('Task not found');
-    const moved = [];
-    for (const row of rows) {
-      if (row.column_id === columnId) continue;
-      await db.query(`UPDATE scrum_tasks SET column_id = ${p(1)}, updated_at = ${p(2)} WHERE id = ${p(3)}`, [columnId, now, row.id]);
-      await db.query(`INSERT INTO scrum_task_movements (id,task_id,from_column_id,to_column_id,moved_at) VALUES (${placeholders(db.type, 5)})`, [randomUUID(), row.id, row.column_id, columnId, now]);
-      moved.push({ id: row.id, from_column_id: row.column_id, to_column_id: columnId, moved_at: movedAt });
-    }
-    return { id, from_column_id: main.column_id, to_column_id: columnId, moved_at: movedAt, moved };
-  } finally { await db.close(); }
-}
-
-async function softDeleteTask(source, id) {
-  const db = await connect(source);
-  try {
-    const now = sqlTimestamp();
-    await db.query(`UPDATE scrum_tasks SET deleted_at = ${db.type === 'postgres' ? '$1' : '?'}, updated_at = ${db.type === 'postgres' ? '$2' : '?'} WHERE id = ${db.type === 'postgres' ? '$3' : '?'} OR parent_id = ${db.type === 'postgres' ? '$4' : '?'}`, [now, now, id, id]);
-    return { id, deleted_at: now };
-  } finally { await db.close(); }
-}
-
-async function saveBoardConfig(source, config) {
-  const db = await connect(source);
-  const now = sqlTimestamp();
-  const upsert = async (table, columns, values) => {
-    const names = columns.join(',');
-    const updates = columns.filter((name) => name !== 'id').map((name) => db.type === 'postgres' ? `${name}=EXCLUDED.${name}` : `${name}=VALUES(${name})`).join(',');
-    const conflict = db.type === 'postgres' ? `ON CONFLICT (id) DO UPDATE SET ${updates}` : `ON DUPLICATE KEY UPDATE ${updates}`;
-    await db.query(`INSERT INTO ${table} (${names}) VALUES (${placeholders(db.type, values.length)}) ${conflict}`, values);
-  };
-  const deleteUnused = async (table, ids, referenceSql) => {
-    if (!ids.length) return;
-    const marks = placeholders(db.type, ids.length);
-    await db.query(`DELETE FROM ${table} WHERE id NOT IN (${marks}) AND id NOT IN (${referenceSql})`, ids);
-  };
-  try {
-    await db.query('BEGIN');
-    for (let index = 0; index < config.columns.length; index += 1) {
-      const item = config.columns[index];
-      await upsert('scrum_columns', ['id','name','color','position','is_todo','created_at'], [item.id, item.name, item.color, index, item.is_todo ? 1 : 0, item.created_at ? sqlTimestamp(item.created_at) : now]);
-    }
-    for (const item of config.projects) {
-      await upsert('scrum_projects', ['id','parent_id','name','created_at'], [item.id, item.parent_id || null, item.name, item.created_at ? sqlTimestamp(item.created_at) : now]);
-    }
-    for (let index = 0; index < config.priorities.length; index += 1) {
-      const item = config.priorities[index];
-      await upsert('scrum_priorities', ['id','name','color','position','created_at'], [item.id, item.name, item.color, index, item.created_at ? sqlTimestamp(item.created_at) : now]);
-    }
-    await deleteUnused('scrum_columns', config.columns.map((item) => item.id), 'SELECT column_id FROM scrum_tasks WHERE deleted_at IS NULL');
-    await deleteUnused('scrum_projects', config.projects.map((item) => item.id), 'SELECT project_id FROM scrum_tasks WHERE deleted_at IS NULL AND project_id IS NOT NULL');
-    await deleteUnused('scrum_priorities', config.priorities.map((item) => item.id), 'SELECT priority_id FROM scrum_tasks WHERE deleted_at IS NULL AND priority_id IS NOT NULL');
-    await db.query('COMMIT');
-    return await loadBoard(source);
-  } catch (error) {
-    try { await db.query('ROLLBACK'); } catch {}
-    throw error;
-  } finally { await db.close(); }
-}
-
-async function ensureNoteTable(db) {
-  const dateTimeType = db.type === 'mysql' ? 'DATETIME' : 'TIMESTAMP';
-  await db.query(`CREATE TABLE IF NOT EXISTS scrum_notes (id VARCHAR(36) PRIMARY KEY, content TEXT NOT NULL, updated_at ${dateTimeType} NOT NULL)`);
-}
-
-async function loadNote(source) {
-  const db = await connect(source);
-  try {
-    await ensureNoteTable(db);
-    const rows = await db.query(`SELECT id, content, updated_at FROM scrum_notes WHERE id = ${db.type === 'postgres' ? '$1' : '?'}`, ['workspace-note']);
-    return rows[0] || { id: 'workspace-note', content: '', updated_at: null };
-  } finally { await db.close(); }
-}
-
-async function saveNote(source, content) {
-  const db = await connect(source);
-  const stamp = new Date();
-  const now = sqlTimestamp(stamp);
-  try {
-    await ensureNoteTable(db);
-    if (db.type === 'postgres') {
-      await db.query('INSERT INTO scrum_notes (id,content,updated_at) VALUES ($1,$2,$3) ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content, updated_at=EXCLUDED.updated_at', ['workspace-note', content, now]);
-    } else {
-      await db.query('INSERT INTO scrum_notes (id,content,updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE content=VALUES(content), updated_at=VALUES(updated_at)', ['workspace-note', content, now]);
-    }
-    return { id: 'workspace-note', content, updated_at: stamp.toISOString() };
-  } finally { await db.close(); }
-}
-
-module.exports = { connect, inspectSchema, ensureSchema, loadBoard, createTask, updateTask, moveTask, softDeleteTask, saveBoardConfig, loadNote, saveNote };
+const infrastructure = { connect, inspectSchema, ensureSchema, TABLE_DEFINITIONS, OWNED_TABLES, placeholders, sqlTimestamp };
+module.exports = { ...infrastructure, ...require('./user-data.cjs')(infrastructure) };

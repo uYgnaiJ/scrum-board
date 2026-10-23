@@ -1,0 +1,1118 @@
+[
+  [
+    "数据源",
+    "Data sources"
+  ],
+  [
+    "语言",
+    "Language"
+  ],
+  [
+    "旧库有多个工作空间，请选择要保留的一个。选择后固定使用，不再切换。",
+    "This database has multiple workspaces. Choose one to keep using; the selection is permanent."
+  ],
+  [
+    "正在打开本地看板…",
+    "Opening local board…"
+  ],
+  [
+    "重试",
+    "Retry"
+  ],
+  [
+    "未设置日期",
+    "No date"
+  ],
+  [
+    "无",
+    "None"
+  ],
+  [
+    "未分配",
+    "Unassigned"
+  ],
+  [
+    "添加子任务",
+    "Add sub-task"
+  ],
+  [
+    "主任务",
+    "Main tasks"
+  ],
+  [
+    "所有任务",
+    "All tasks"
+  ],
+  [
+    "搜索任务",
+    "Search tasks"
+  ],
+  [
+    "所有项目",
+    "All projects"
+  ],
+  [
+    "历史记录",
+    "History"
+  ],
+  [
+    "配置",
+    "Configuration"
+  ],
+  [
+    "创建任务",
+    "Create task"
+  ],
+  [
+    "在默认列创建任务",
+    "Create task in To do"
+  ],
+  [
+    "此列暂无任务",
+    "No tasks in this column"
+  ],
+  [
+    "未填写需求人",
+    "No requester"
+  ],
+  [
+    "选择项目或分支",
+    "Select project or branch"
+  ],
+  [
+    "尚未配置项目",
+    "No projects configured"
+  ],
+  [
+    "编辑任务",
+    "Edit task"
+  ],
+  [
+    "任务的创建和修改时间自动记录。",
+    "Task timestamps are maintained automatically."
+  ],
+  [
+    "标题",
+    "Title"
+  ],
+  [
+    "内容",
+    "Content"
+  ],
+  [
+    "需求时间",
+    "Request time"
+  ],
+  [
+    "预计完成",
+    "Expected finish"
+  ],
+  [
+    "紧急度",
+    "Priority"
+  ],
+  [
+    "需求人",
+    "Requester"
+  ],
+  [
+    "状态",
+    "Status"
+  ],
+  [
+    "父任务",
+    "Parent task"
+  ],
+  [
+    "这是一个主任务",
+    "This is a main task"
+  ],
+  [
+    "创建于",
+    "Created"
+  ],
+  [
+    "修改于",
+    "Edited"
+  ],
+  [
+    "删除",
+    "Delete"
+  ],
+  [
+    "保存修改",
+    "Save changes"
+  ],
+  [
+    "子任务（{count}）",
+    "Subtasks ({count})"
+  ],
+  [
+    "暂无子任务。",
+    "No sub tasks yet."
+  ],
+  [
+    "本地工作空间",
+    "Local workspace"
+  ],
+  [
+    "· SQLite · 固定使用，所有修改先保存到这里。",
+    "· SQLite · Fixed workspace. All changes are saved here first."
+  ],
+  [
+    "云数据库（仅备份）",
+    "Cloud databases (backup only)"
+  ],
+  [
+    "添加云数据库",
+    "Add cloud database"
+  ],
+  [
+    "编辑",
+    "Edit"
+  ],
+  [
+    "名称",
+    "Name"
+  ],
+  [
+    "数据库类型",
+    "Database engine"
+  ],
+  [
+    "主机",
+    "Host"
+  ],
+  [
+    "端口",
+    "Port"
+  ],
+  [
+    "数据库",
+    "Database"
+  ],
+  [
+    "连接用户名",
+    "Connection username"
+  ],
+  [
+    "连接密码",
+    "Connection password"
+  ],
+  [
+    "使用 SSL",
+    "Use SSL"
+  ],
+  [
+    "测试连接",
+    "Test connection"
+  ],
+  [
+    "保存云端配置",
+    "Save cloud configuration"
+  ],
+  [
+    "移除",
+    "Remove"
+  ],
+  [
+    "项目与分支",
+    "Projects & branches"
+  ],
+  [
+    "项目可以包含分支，任务可分配给项目或分支。",
+    "Projects contain branches. Tasks can be assigned to either level."
+  ],
+  [
+    "项目",
+    "Project"
+  ],
+  [
+    "分支",
+    "Branch"
+  ],
+  [
+    "添加第一个分支",
+    "Add the first branch"
+  ],
+  [
+    "尚未配置项目。",
+    "No projects configured."
+  ],
+  [
+    "看板列",
+    "Board columns"
+  ],
+  [
+    "紧急度",
+    "Priorities"
+  ],
+  [
+    "按看板顺序横向排列。",
+    "Arranged horizontally to match the board."
+  ],
+  [
+    "设置简洁、清晰的紧急度等级。",
+    "Use a small set of clear urgency levels."
+  ],
+  [
+    "列",
+    "Column"
+  ],
+  [
+    "默认待办列",
+    "Default To do"
+  ],
+  [
+    "左移",
+    "Left"
+  ],
+  [
+    "右移",
+    "Right"
+  ],
+  [
+    "云数据库",
+    "Cloud databases"
+  ],
+  [
+    "云端备份",
+    "Cloud backup"
+  ],
+  [
+    "看板",
+    "Board"
+  ],
+  [
+    "新增",
+    "Add"
+  ],
+  [
+    "设置名称和颜色。",
+    "Set the name and color together."
+  ],
+  [
+    "输入简洁、明确的名称。",
+    "Enter a clear, concise name."
+  ],
+  [
+    "颜色",
+    "Color palette"
+  ],
+  [
+    "取消",
+    "Cancel"
+  ],
+  [
+    "保存",
+    "Save"
+  ],
+  [
+    "任务及其子任务将被标记为删除，并从看板中隐藏。",
+    "The task and its subtasks will be soft deleted and hidden from the board."
+  ],
+  [
+    "修改立即生效，无法在界面中撤销。",
+    "This change is applied immediately and cannot be undone from the interface."
+  ],
+  [
+    "打开便签",
+    "Open note"
+  ],
+  [
+    "工作便签",
+    "Workspace note"
+  ],
+  [
+    "关闭便签",
+    "Close note"
+  ],
+  [
+    "写点什么…",
+    "Write a note…"
+  ],
+  [
+    "流转历史",
+    "Movement history"
+  ],
+  [
+    "记录任务创建和状态变化。",
+    "Every task creation and status change."
+  ],
+  [
+    "已删除任务",
+    "Deleted task"
+  ],
+  [
+    "未知",
+    "Unknown"
+  ],
+  [
+    "正在加载…",
+    "Loading…"
+  ],
+  [
+    "已保存",
+    "Saved"
+  ],
+  [
+    "浏览器旧数据已导入，原浏览器副本仍保留。",
+    "Browser data imported. The original browser copy is retained."
+  ],
+  [
+    "正在保存…",
+    "Saving…"
+  ],
+  [
+    "请先保存或关闭编辑窗口。",
+    "Save or close the editor first."
+  ],
+  [
+    "备份未完成：",
+    "Backup incomplete: "
+  ],
+  [
+    "任务已保存",
+    "Task saved"
+  ],
+  [
+    "任务已删除",
+    "Task deleted"
+  ],
+  [
+    "正在测试连接并检查表结构…",
+    "Testing connection and inspecting the schema…"
+  ],
+  [
+    "连接成功，表结构已就绪。",
+    "Connection works and the Scrum schema is ready."
+  ],
+  [
+    "便签尚未保存，请先保留草稿。",
+    "Note not saved. Keep a copy of your draft first."
+  ],
+  [
+    "正在保存连接配置…",
+    "Saving connection settings…"
+  ],
+  [
+    "云数据库配置已保存，本地看板不变。",
+    "Cloud configuration saved. The local board is unchanged."
+  ],
+  [
+    "云数据库配置已保存",
+    "Cloud configuration saved"
+  ],
+  [
+    "配置已更新",
+    "Configuration updated"
+  ],
+  [
+    "不能删除默认待办列",
+    "The default To do column cannot be removed"
+  ],
+  [
+    "请先保存或处理便签草稿。",
+    "Save or resolve the note draft first."
+  ],
+  [
+    "云端备份完成，可以关闭页面。",
+    "Cloud backup complete. You can close this page."
+  ],
+  [
+    "继续工作",
+    "Continue working"
+  ],
+  [
+    "本地看板 ·",
+    "Local board ·"
+  ],
+  [
+    "正在备份…",
+    "Backing up…"
+  ],
+  [
+    "云端备份失败（本地已保存）",
+    "Cloud backup failed (saved locally)"
+  ],
+  [
+    "待备份",
+    "Backup pending"
+  ],
+  [
+    "已备份",
+    "Backed up"
+  ],
+  [
+    "重新加载看板（放弃未保存编辑）",
+    "Reload board (discard unsaved edits)"
+  ],
+  [
+    "备份并退出",
+    "Back up and exit"
+  ],
+  [
+    "检测到浏览器旧数据。可导入当前账号的空工作空间，替换其看板配置；原浏览器副本保留。",
+    "Legacy browser data found. Import it into an empty workspace to replace its board settings. The browser copy is retained."
+  ],
+  [
+    "正在导入…",
+    "Importing…"
+  ],
+  [
+    "导入浏览器旧数据",
+    "Import legacy browser data"
+  ],
+  [
+    "暂不导入",
+    "Not now"
+  ],
+  [
+    "加载失败，请重试或退出后检查数据源。",
+    "Loading failed. Retry or check your data source."
+  ],
+  [
+    "正在加载个人工作空间…",
+    "Loading workspace…"
+  ],
+  [
+    "待保存",
+    "Unsaved"
+  ],
+  [
+    "看板始终读写本地 SQLite。云端保存独立备份，不合并或覆盖本地内容。每个设备保留最近 20 个不同版本。",
+    "The board always uses local SQLite. Cloud backups never merge or overwrite local content. Each device keeps its latest 20 distinct versions."
+  ],
+  [
+    "备份策略已保存。",
+    "Backup policy saved."
+  ],
+  [
+    "备份账号",
+    "Backup account"
+  ],
+  [
+    "未选择",
+    "Not selected"
+  ],
+  [
+    "自动备份策略",
+    "Automatic backup policy"
+  ],
+  [
+    "关闭自动备份（手动）",
+    "Automatic backups off (manual)"
+  ],
+  [
+    "每次修改后备份",
+    "Back up after changes"
+  ],
+  [
+    "定时备份",
+    "Scheduled backups"
+  ],
+  [
+    "关闭时备份",
+    "Back up on exit"
+  ],
+  [
+    "间隔（分钟）",
+    "Interval (minutes)"
+  ],
+  [
+    "修改后备份在本地保存成功后执行；网络失败不影响工作，会显示错误并保留待备份状态。定时策略仅在本地服务运行时执行。直接关闭浏览器会尽力触发备份；要确认成功，请先点击“立即备份”并等待完成。强制结束进程或断电无法保证关闭时备份。",
+    "Backups run after local saves. Network failures leave backups pending without blocking your work. Scheduled backups require the local service to be running. Closing the browser triggers a best-effort backup; click “Back up now” and wait for completion to confirm success. Forced shutdowns or power loss can prevent exit backups."
+  ],
+  [
+    "保存策略",
+    "Save policy"
+  ],
+  [
+    "云端备份完成。",
+    "Cloud backup complete."
+  ],
+  [
+    "立即备份",
+    "Back up now"
+  ],
+  [
+    "刷新状态",
+    "Refresh status"
+  ],
+  [
+    "查看云端备份",
+    "View cloud backups"
+  ],
+  [
+    "有待备份内容",
+    "Changes pending backup"
+  ],
+  [
+    "本地内容已备份",
+    "Local content backed up"
+  ],
+  [
+    "· 最近成功：",
+    "· Last success: "
+  ],
+  [
+    "尚无",
+    "Never"
+  ],
+  [
+    "备份失败：",
+    "Backup failed: "
+  ],
+  [
+    "。本地数据已保存。",
+    ". Local data is saved."
+  ],
+  [
+    "备份文件包含业务数据，可下载留存；下载不会改变当前看板。",
+    "Download a snapshot to keep a copy of your work. Downloading does not change the current board."
+  ],
+  [
+    "暂无云端备份。",
+    "No cloud backups yet."
+  ],
+  [
+    "· 设备",
+    "· Device"
+  ],
+  [
+    "下载 JSON",
+    "Download JSON"
+  ],
+  [
+    "关联 / 更新云端备份账号",
+    "Link / update cloud backup account"
+  ],
+  [
+    "请先在上方添加云数据库连接。",
+    "Add a cloud database connection above first."
+  ],
+  [
+    "账号已关联，请选择策略并保存。",
+    "Account linked. Choose a policy and save it."
+  ],
+  [
+    "云数据源",
+    "Cloud data source"
+  ],
+  [
+    "云端应用用户名",
+    "Cloud application username"
+  ],
+  [
+    "云端应用密码",
+    "Cloud application password"
+  ],
+  [
+    "创建新的云端应用账号",
+    "Create a new cloud application account"
+  ],
+  [
+    "允许准备云端表；旧云库请先备份并停用旧版客户端，首个账号会认领旧数据。",
+    "Allow cloud table preparation. Back up older databases and stop older clients first. The first account will own legacy records."
+  ],
+  [
+    "关联账号",
+    "Link account"
+  ],
+  [
+    "关闭",
+    "Close"
+  ],
+  [
+    "{count} 个分支",
+    "Branches: {count}"
+  ],
+  [
+    "编辑{type}",
+    "Edit {type}"
+  ],
+  [
+    "新增{type}",
+    "Add {type}"
+  ],
+  [
+    "确定移除{type}？",
+    "Remove {type}?"
+  ],
+  [
+    "条目",
+    "item"
+  ],
+  [
+    "任务",
+    "task"
+  ],
+  [
+    "选择颜色 {color}",
+    "Use {color}"
+  ],
+  [
+    "从{from}移至",
+    "moved from {from} to"
+  ],
+  [
+    "创建于列",
+    "was created in"
+  ],
+  [
+    "连接成功，需要创建 {count} 张表。",
+    "Connection works. {count} tables will be created."
+  ],
+  [
+    "此{type}仍被任务使用",
+    "This {type} is used by an active task"
+  ],
+  [
+    "请求失败（{status}）",
+    "Request failed ({status})"
+  ],
+  [
+    "操作失败，请重试并检查连接设置。",
+    "Operation failed. Retry and check the connection settings."
+  ],
+  [
+    "网络连接失败，请检查本地服务是否运行。",
+    "Network request failed. Check that the local service is running."
+  ],
+  [
+    "数据已被修改，请重新加载后再试。",
+    "The data has changed. Reload before trying again."
+  ],
+  [
+    "请选择数据源。",
+    "Select a data source."
+  ],
+  [
+    "看板仅使用固定的本地 SQLite。",
+    "The board only uses the fixed local SQLite database."
+  ],
+  [
+    "本地工作空间已固定，不支持切换。",
+    "The local workspace is fixed and cannot be switched."
+  ],
+  [
+    "这里只能配置云端备份数据库。",
+    "Only cloud backup databases can be configured here."
+  ],
+  [
+    "不能替换本地数据源。",
+    "The local data source cannot be replaced."
+  ],
+  [
+    "请选择 MySQL 或 PostgreSQL 云数据源。",
+    "Select a MySQL or PostgreSQL cloud data source."
+  ],
+  [
+    "请确认云端账号准备操作。",
+    "Confirm cloud account preparation."
+  ],
+  [
+    "请先打开本地工作空间。",
+    "Open the local workspace first."
+  ],
+  [
+    "请选择有效策略及 1–1440 分钟间隔。",
+    "Choose a valid policy and an interval of 1–1440 minutes."
+  ],
+  [
+    "自动备份前请先关联云端账号。",
+    "Link a cloud account before enabling automatic backups."
+  ],
+  [
+    "账号隔离和并发保护要求 Scrum 表使用 InnoDB。请先备份并转换表引擎后升级。",
+    "Account isolation and concurrent editing require InnoDB tables. Back up and convert the tables before upgrading."
+  ],
+  [
+    "请先打开本地 SQLite 工作空间。",
+    "Open the local SQLite workspace first."
+  ],
+  [
+    "请先关联云端账号。",
+    "Link a cloud account first."
+  ],
+  [
+    "云数据源地址已改变，请重新关联账号。",
+    "The cloud address has changed. Link the account again."
+  ],
+  [
+    "云端密码已改变，请重新关联账号。",
+    "The cloud password has changed. Link the account again."
+  ],
+  [
+    "请先登录。",
+    "Sign in first."
+  ],
+  [
+    "当前用户不存在，请重新登录。",
+    "The current account no longer exists. Sign in again."
+  ],
+  [
+    "缺少有效的数据版本，请重新加载。",
+    "A valid data version is missing. Reload the data."
+  ],
+  [
+    "另一客户端已修改这些数据。请重新加载后再编辑；本次修改未保存。",
+    "Another client changed this data. Reload before editing again; this change was not saved."
+  ],
+  [
+    "记录不存在或不属于当前用户。",
+    "The record does not exist or belongs to another account."
+  ],
+  [
+    "请输入用户名和密码。",
+    "Enter a username and password."
+  ],
+  [
+    "请输入用户名（最多 80 字符）和密码（最多 200 字符）。",
+    "Enter a username (up to 80 characters) and password (up to 200 characters)."
+  ],
+  [
+    "用户名已存在。",
+    "This username already exists."
+  ],
+  [
+    "用户名或密码错误。",
+    "Incorrect username or password."
+  ],
+  [
+    "请填写任务标题和需求提出人。",
+    "Enter the task title and requester."
+  ],
+  [
+    "子任务只能关联当前用户的主任务。",
+    "Subtasks must belong to a main task in this account."
+  ],
+  [
+    "含有子任务的主任务不能转换为子任务。",
+    "A task with subtasks cannot become a subtask."
+  ],
+  [
+    "看板配置格式不正确。",
+    "The board configuration format is invalid."
+  ],
+  [
+    "需要保留一个默认待办列。",
+    "Keep exactly one default column."
+  ],
+  [
+    "配置名称或 ID 不正确。",
+    "A configuration name or ID is invalid."
+  ],
+  [
+    "分支必须关联当前用户的主项目。",
+    "Branches must belong to a root project in this account."
+  ],
+  [
+    "不能删除正在被任务使用的项目、列或紧急度。",
+    "Projects, columns and priorities in use by tasks cannot be deleted."
+  ],
+  [
+    "配置 ID 已被占用。",
+    "This configuration ID is already in use."
+  ],
+  [
+    "只允许导入到没有任务、历史和便签的工作空间，现有数据未改变。",
+    "Import requires a workspace without tasks, history or notes. Existing data has not changed."
+  ],
+  [
+    "浏览器旧数据格式不正确。",
+    "The legacy browser data format is invalid."
+  ],
+  [
+    "浏览器旧数据包含无效或重复 ID。",
+    "Legacy browser data contains invalid or duplicate IDs."
+  ],
+  [
+    "旧看板需要一个默认待办列。",
+    "The legacy board must have one default column."
+  ],
+  [
+    "浏览器旧数据包含缺失的关联记录。",
+    "Legacy browser data has missing references."
+  ],
+  [
+    "项目父子关系无效。",
+    "The project hierarchy is invalid."
+  ],
+  [
+    "仅本地 SQLite 支持免登录打开。",
+    "Only local SQLite can be opened without signing in."
+  ],
+  [
+    "备份云数据源不匹配。",
+    "The cloud backup data source does not match."
+  ],
+  [
+    "云数据库地址已改变，请重新关联账号。",
+    "The cloud database address has changed. Link the account again."
+  ],
+  [
+    "云端账号已改变，请重新关联。",
+    "The cloud account has changed. Link it again."
+  ],
+  [
+    "备份不存在或不属于当前账号。",
+    "The backup does not exist or belongs to another account."
+  ],
+  [
+    "备份校验失败。",
+    "Backup validation failed."
+  ],
+  [
+    "请先关联并选择云端备份账号。",
+    "Link and select a cloud backup account first."
+  ],
+  [
+    "备份期间仍有新修改，请停止编辑后重试。",
+    "New edits were made during backup. Stop editing and try again."
+  ],
+  [
+    "无法连接数据库，请检查地址、端口和网络。",
+    "Cannot connect to the database. Check its address, port and network."
+  ],
+  [
+    "数据库拒绝登录，请检查连接用户名和密码。",
+    "Database sign-in failed. Check the connection username and password."
+  ],
+  [
+    "云端账号",
+    "Cloud account"
+  ],
+  [
+    "账号在此统一管理，备份使用当前登录账号。切换账号后自动备份默认关闭。",
+    "Manage accounts here. Backups use the current account. Switching accounts turns automatic backups off."
+  ],
+  [
+    "当前账号",
+    "Current account"
+  ],
+  [
+    "未登录",
+    "Not signed in"
+  ],
+  [
+    "登录云端账号",
+    "Sign in to cloud account"
+  ],
+  [
+    "登录成功，可在对应数据源的编辑窗口配置备份。",
+    "Signed in. Configure backups in the matching data source editor."
+  ],
+  [
+    "登录",
+    "Sign in"
+  ],
+  [
+    "创建并登录",
+    "Create account and sign in"
+  ],
+  [
+    "请先在数据源页面登录此数据库的云端账号，再配置备份。",
+    "Sign in to this database’s cloud account on the Data sources page before configuring backups."
+  ],
+  [
+    "先保存基础信息，再到数据源页面登录云端账号。",
+    "Save the connection first, then sign in on the Data sources page."
+  ],
+  [
+    "编辑云数据库",
+    "Edit cloud database"
+  ],
+  [
+    "配置连接信息与备份策略，云端账号在数据源页面登录。",
+    "Configure the connection and backup policy. Manage cloud sign-in on the Data sources page."
+  ],
+  [
+    "基础信息",
+    "Connection settings"
+  ],
+  [
+    "请先保存连接配置。",
+    "Save the connection first."
+  ],
+  [
+    "用户名",
+    "Username"
+  ],
+  [
+    "密码",
+    "Password"
+  ],
+  [
+    "注册新账号",
+    "Register a new account"
+  ],
+  [
+    "切换账号",
+    "Switch account"
+  ],
+  [
+    "手动",
+    "Manual"
+  ],
+  [
+    "修改后",
+    "On change"
+  ],
+  [
+    "定时",
+    "Scheduled"
+  ],
+  [
+    "关闭时",
+    "On exit"
+  ],
+  [
+    "分钟",
+    "min"
+  ],
+  [
+    "最近备份",
+    "Last backup"
+  ],
+  [
+    "备份失败",
+    "Backup failed"
+  ],
+  [
+    "拖拽调整顺序",
+    "Drag to reorder"
+  ],
+  [
+    "更多操作",
+    "More actions"
+  ],
+  [
+    "添加分支",
+    "Add branch"
+  ],
+  [
+    "展开或收起分支",
+    "Expand or collapse branches"
+  ],
+  [
+    "{count} 个任务",
+    "Tasks: {count}"
+  ],
+  [
+    "暂无紧急度",
+    "No priorities configured"
+  ],
+  [
+    "其他",
+    "Other"
+  ],
+  [
+    "创建",
+    "Created"
+  ],
+  [
+    "修改",
+    "Edited"
+  ],
+  [
+    "移动",
+    "Moved"
+  ],
+  [
+    "随主任务操作",
+    "Following the parent task"
+  ],
+  [
+    "变更详情",
+    "Change details"
+  ],
+  [
+    "暂无操作记录",
+    "No activity yet"
+  ],
+  [
+    "便签",
+    "Note"
+  ],
+  [
+    "便签内容",
+    "Note content"
+  ],
+  [
+    "设为默认待办列",
+    "Set as default To do column"
+  ],
+  [
+    "便签未保存，请保留草稿后重试。",
+    "Note not saved. Keep a copy of your draft and try again."
+  ],
+  [
+    "正在关闭…",
+    "Closing…"
+  ],
+  [
+    "连接成功",
+    "Connection successful"
+  ],
+  [
+    "正在测试…",
+    "Testing…"
+  ],
+  [
+    "恢复到本地",
+    "Restore locally"
+  ],
+  [
+    "将替换当前看板和便签，恢复前自动备份本地数据。",
+    "This replaces the current board and note. A local safety backup is created first."
+  ],
+  [
+    "当前本地",
+    "Current local"
+  ],
+  [
+    "恢复后",
+    "After restore"
+  ],
+  [
+    "正在读取云端数据…",
+    "Loading cloud data…"
+  ],
+  [
+    "正在恢复…",
+    "Restoring…"
+  ],
+  [
+    "确认恢复",
+    "Confirm restore"
+  ],
+  [
+    "重新预览",
+    "Preview again"
+  ],
+  [
+    "已恢复到本地",
+    "Restored locally"
+  ],
+  [
+    "设备",
+    "Device"
+  ],
+  [
+    "导入云端看板",
+    "Import cloud board"
+  ],
+  [
+    "恢复预览已失效，请重新选择。",
+    "Restore preview expired. Select it again."
+  ],
+  [
+    "本地数据已改变，请重新预览后恢复。",
+    "Local data changed. Preview again before restoring."
+  ],
+  [
+    "正在恢复本地数据，请稍后重试。",
+    "A restore is in progress. Please try again later."
+  ]
+]
