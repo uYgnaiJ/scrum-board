@@ -116,6 +116,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .inner_size(1360.0, 900.0)
         .min_inner_size(1060.0, 640.0)
         .prevent_overflow()
+        // Keep HTML5 column dragging enabled in WebView2 on Windows.
+        .disable_drag_drop_handler()
         .data_directory(settings.join("webview"))
         .on_navigation(move |target| {
             target.as_str() == origin || target.as_str().starts_with(&format!("{origin}/"))
