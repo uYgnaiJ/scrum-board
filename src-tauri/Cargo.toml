@@ -1,6 +1,6 @@
 [package]
 name = "scrum-canvas-desktop"
-version = "1.0.2"
+version = "1.0.4"
 description = "Personal task board"
 edition = "2021"
 

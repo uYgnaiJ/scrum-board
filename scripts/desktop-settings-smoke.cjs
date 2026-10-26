@@ -54,6 +54,7 @@ async function eventually(fn, timeout = 30000) {
       const route=String(url);
       if(route==='/api/datasources/test')return ++window.__tests===1?json({ok:true,inspection:{valid:true}}):json({error:'connect ECONNREFUSED'},500);
       if(route==='/api/backup')return json({mode:'manual',minutes:5,linkId:'test-link',pending:false});
+      if(route==='/api/sync/links' && options.method==='POST')return window.__loginFail?json({error:'timeout expired'},500):json({id:'test-link'});
       if(route==='/api/sync/links')return json([{id:'test-link',cloudSourceId:window.__cloudId,username:'test'}]);
       if(route==='/api/backup/snapshots')return json([{id:'snapshot',device_id:'device-1234',created_at:new Date().toISOString()}]);
       if(route==='/api/backup/restore/preview'){window.__previewKinds.push(JSON.parse(options.body).kind);return json({token:'token',local:{tasks:0,projects:2,history:0},cloud:{tasks:5,projects:3,history:8}})}
@@ -63,6 +64,7 @@ async function eventually(fn, timeout = 30000) {
       return response;
     }`);
     await click('配置'); await click('数据库');
+    assert.equal(await evaluate(`Boolean(document.querySelector('#backup-user'))`),false);
     await click('测试连接');
     await eventually(()=>evaluate(`Array.from(document.querySelectorAll('[aria-live="polite"]')).some(e=>e.textContent.includes('连接成功'))`));
     await click('测试连接');
@@ -70,6 +72,12 @@ async function eventually(fn, timeout = 30000) {
     assert.equal(await evaluate(`Array.from(document.querySelectorAll('[role="alert"]')).some(e=>e.textContent.includes('连接成功')||e.textContent.includes('无法连接数据库'))`),false);
     await evaluate(`document.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
     await eventually(()=>evaluate(`Boolean(document.querySelector('button[aria-label="查看云端备份"]'))`));
+    await click('test');
+    await evaluate(`window.__loginFail=true;document.querySelector('#backup-user').closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
+    await eventually(()=>evaluate(`Array.from(document.querySelectorAll('[aria-live="polite"]')).some(e=>e.textContent.includes('无法连接数据库'))`));
+    assert.equal(await evaluate(`document.querySelectorAll('[role="alert"]').length`),0);
+    await evaluate(`window.__loginFail=false;document.querySelector('#backup-user').closest('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
+    await eventually(()=>evaluate(`Array.from(document.querySelectorAll('[aria-live="polite"]')).some(e=>e.textContent.includes('登录成功'))`));
     await evaluate(`document.querySelector('button[aria-label="查看云端备份"]').click()`); await wait(150);
     await click('恢复到本地');
     await eventually(()=>evaluate(`document.body.textContent.includes('确认恢复')`));

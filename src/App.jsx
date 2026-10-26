@@ -5,7 +5,6 @@ import {
   Database, ListTree, MoreHorizontal, Pencil, Trash2, Plus, Search, Settings2, StickyNote, X,
 } from 'lucide-react'
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -38,6 +37,7 @@ const emptyDatasource = { name: '', type: 'postgres', host: '127.0.0.1', port: 5
 
 export function App() {
   useLanguage()
+  const { notices, notify } = useNotices()
   const [config, setConfig] = useState(null)
   const [identity, setIdentity] = useState(null)
   const [error, setError] = useState('')
@@ -50,11 +50,11 @@ export function App() {
       const result = await requestApi('/local/open', { method: 'POST', headers: { 'X-Datasource-Id': current.localDatasourceId }, body: { userId } })
       if (result.user) { setConfig(result.config); setIdentity({ ...result.user, sourceId: current.localDatasourceId }) }
       else setUsers(result.users)
-    } catch (error) { setError(error.message) } finally { setBusy(false) }
+    } catch (error) { setError(error.message); notify(error.message, true) } finally { setBusy(false) }
   }
   useEffect(() => { open() }, [])
-  const content = identity ? <Workspace initialConfig={config} identity={identity} /> : <main className="space-y-4 p-8"><p>{message(error) || (users.length ? t("旧库有多个工作空间，请选择要保留的一个。选择后固定使用，不再切换。") : t("正在打开本地看板…"))}</p>{users.map((user) => <Button key={user.id} disabled={busy} onClick={() => open(user.id)}>{user.username}</Button>)}{error && <Button disabled={busy} onClick={() => open()}>{t("重试")}</Button>}</main>
-  return content
+  const content = identity ? <Workspace initialConfig={config} identity={identity} notify={notify} /> : <main className="space-y-4 p-8"><p>{(error ? t("加载失败，请重试或退出后检查数据源。") : '') || (users.length ? t("旧库有多个工作空间，请选择要保留的一个。选择后固定使用，不再切换。") : t("正在打开本地看板…"))}</p>{users.map((user) => <Button key={user.id} disabled={busy} onClick={() => open(user.id)}>{user.username}</Button>)}{error && <Button disabled={busy} onClick={() => open()}>{t("重试")}</Button>}</main>
+  return <>{content}<Notices items={notices} /></>
 }
 
 function LanguageSwitcher() {
@@ -83,11 +83,6 @@ function DateHintInput({ hint, value, onChange }) {
   const ref = useRef(null)
   useEffect(() => { if (focused) ref.current?.focus() }, [focused])
   return <Input ref={ref} type={focused || value ? 'date' : 'text'} placeholder={hint} value={value} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={onChange} />
-}
-
-function Toast({ toast }) {
-  if (!toast) return null
-  return <div className={cn('fixed right-6 bottom-6 z-[80] rounded-md px-4 py-3 text-sm shadow-lg', toast.error ? 'bg-destructive text-white' : 'bg-foreground text-background')}>{message(toast.text)}</div>
 }
 
 function Priority({ item }) {
@@ -309,9 +304,11 @@ function TaskDialog({ open, onOpenChange, value, setValue, board, onSave, onDele
   )
 }
 
-function DatasourceConfig({ config, draft, setDraft, notice, testingSource, onTest, onConnect, onNew, onEdit, backupProps }) {
+function DatasourceConfig({ config, draft, setDraft, testingSource, onTest, onConnect, onNew, onEdit, backupProps }) {
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const savedSource = config.datasources.find((source) => source.id === draft.id)
+  const connectionChanged = !savedSource || ['name', 'type', 'host', 'database', 'user', 'password'].some((key) => String(draft[key] ?? '') !== String(savedSource[key] ?? '')) || Number(draft.port) !== Number(savedSource.port) || Boolean(draft.ssl) !== Boolean(savedSource.ssl)
   return <section className="space-y-6 py-6">
 
     <div className="flex items-center justify-between"><h2 className="font-semibold">{t("云数据库")}</h2><Button size="sm" onClick={() => { onNew(); setOpen(true) }}><Plus />{t("数据库")}</Button></div>
@@ -327,10 +324,9 @@ function DatasourceConfig({ config, draft, setDraft, notice, testingSource, onTe
           <Field className="col-span-6" label={t("连接用户名")}><Input required autoComplete="off" value={draft.user} onChange={(event) => setDraft({ ...draft, user: event.target.value })} /></Field>
           <Field className="col-span-6" label={t("连接密码")}><Input required type="password" autoComplete="off" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} /></Field>
         </fieldset>
-        {notice && <Alert variant={notice.error ? 'destructive' : 'default'}><AlertDescription>{message(notice.text)}</AlertDescription></Alert>}
         <div className="flex items-center justify-between gap-3 pt-1"><label className="flex items-center gap-2 text-xs text-muted-foreground"><Checkbox disabled={saving} checked={draft.ssl} onCheckedChange={(ssl) => setDraft({ ...draft, ssl: Boolean(ssl) })} />{t("使用 SSL")}</label><div className="flex gap-2"><Button size="sm" disabled={saving || testingSource} type="button" variant="ghost" onClick={onTest}>{t(testingSource ? "正在测试…" : "测试连接")}</Button><Button size="sm" disabled={saving} type="submit">{t(saving ? '正在保存…' : '保存')}</Button></div></div>
       </form>
-      <div className="border-t bg-muted/25 px-6 py-5"><BackupPanel key={draft.id || 'new-source'} {...backupProps} sourceId={draft.id} /></div>
+      <div className="border-t bg-muted/25 px-6 py-5">{connectionChanged || saving ? <p className="text-sm text-muted-foreground">{t('请先保存连接配置。')}</p> : <BackupPanel key={draft.id} {...backupProps} sourceId={draft.id} />}</div>
     </DialogContent></Dialog>
 
   </section>
@@ -548,7 +544,7 @@ function HistorySheet({ open, onOpenChange, board }) {
   </SheetContent></Sheet>
 }
 
-function Workspace({ initialConfig, identity }) {
+function Workspace({ initialConfig, identity, notify }) {
   const [page, setPage] = useState('board')
   const [board, setBoard] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -582,17 +578,13 @@ function Workspace({ initialConfig, identity }) {
   const [noteSaving, setNoteSaving] = useState(false)
   const [noteConflict, setNoteConflict] = useState(false)
   const latestNote = useRef('')
-  const [toast, setToast] = useState(null)
-  const [notice, setNotice] = useState(null)
-  const { notices, notify: addNotice } = useNotices()
   const [testingSource, setTestingSource] = useState(false)
   const [draft, setDraft] = useState({ name: '', type: 'postgres', host: '127.0.0.1', port: 5432, database: '', user: '', password: '', ssl: false })
 
 
-  const notify = (text, error = false) => { setToast({ text, error }); setTimeout(() => setToast(null), 3000) }
   const reloadBoard = async () => {
     try { setBoard(await api('/board')); setLoadError(''); setTaskOpen(false); setTaskValue(null); setConfigEditor(null); setDeleteTarget(null) }
-    catch (error) { setLoadError(error.message) }
+    catch (error) { setLoadError(error.message); notify(error.message, true) }
   }
   const reloadNote = async () => {
     try {
@@ -600,7 +592,7 @@ function Workspace({ initialConfig, identity }) {
       clearTimeout(noteSaveTimer.current); noteSaveTimer.current = null
       latestNote.current = note.content; setNoteContentKey((key) => key + 1)
       setNoteVersion(note.version); setNoteDirty(false); setNoteConflict(false); setNoteLoaded(true); setNoteStatus(t("已保存"))
-    } catch (error) { setNoteStatus(error.message); setNoteLoaded(false) }
+    } catch (error) { setNoteStatus(t("加载失败")); setNoteLoaded(false); notify(error.message, true) }
   }
   const importBrowserData = async () => {
     setImporting(true)
@@ -609,7 +601,7 @@ function Workspace({ initialConfig, identity }) {
       setBoard(next); setLegacy(null); await reloadNote()
       localStorage.setItem('scrum-canvas-legacy-imported', JSON.stringify({ userId: identity.id, sourceId: identity.sourceId }))
       notify(t("浏览器旧数据已导入，原浏览器副本仍保留。"))
-    } catch (error) { setLoadError(error.message) }
+    } catch (error) { setLoadError(error.message); notify(error.message, true) }
     finally { setImporting(false) }
   }
   useEffect(() => { reloadBoard(); reloadNote() }, [])
@@ -632,7 +624,7 @@ function Workspace({ initialConfig, identity }) {
         const note = await api('/note', { method: 'PUT', body: { content, version: noteVersion } })
         setNoteVersion(note.version)
         if (latestNote.current === content) { setNoteDirty(false); setNoteStatus(t("已保存")) }
-      } catch (error) { setNoteConflict(true); setNoteStatus(error.message) }
+      } catch (error) { setNoteConflict(true); setNoteStatus(t("保存失败")); notify(error.message, true) }
       finally { setNoteSaving(false) }
     })()
   }, [noteEditRevision, noteLoaded, noteDirty, noteSaving, noteConflict, noteVersion])
@@ -702,16 +694,16 @@ function Workspace({ initialConfig, identity }) {
 
   const testSource = async () => {
     if (testingSource) return
-    setTestingSource(true); setNotice(null)
+    setTestingSource(true)
     try {
       await api('/datasources/test', { method: 'POST', body: { ...draft, port: Number(draft.port) } })
-      addNotice('连接成功')
-    } catch (error) { addNotice(error.message, true) }
+      notify('连接成功')
+    } catch (error) { notify(error.message, true) }
     finally { setTestingSource(false) }
   }
 
   const canLeave = () => { if (noteDirty || noteSaving) { setNoteOpen(true); notify(t("便签尚未保存，请先保留草稿。"), true); return false } return true }
-  const connectSource = async () => { if (!canLeave()) return; try { setNotice({ text: t('正在保存连接配置…') }); const result = await api('/datasources', { method: 'POST', body: { ...draft, port: Number(draft.port) } }); setConfig(result.config); setDraft((current) => ({ ...current, id: result.sourceId })); setNotice({ text: t("云数据库配置已保存，本地看板不变。") }); notify(t("云数据库配置已保存")) } catch (error) { setNotice({ text: error.message, error: true }) } }
+  const connectSource = async () => { if (!canLeave()) return; try { const result = await api('/datasources', { method: 'POST', body: { ...draft, port: Number(draft.port) } }); setConfig(result.config); setDraft((current) => ({ ...current, id: result.sourceId })); notify(t("云数据库配置已保存")) } catch (error) { notify(error.message, true) } }
 
 
   const saveConfigImmediately = async (next) => {
@@ -776,12 +768,12 @@ function Workspace({ initialConfig, identity }) {
   }
 
   const configProps = {
-    backupProps: { api, config, notify: addNotice, local: config.datasources.find((source) => source.id === identity.sourceId)?.type === 'sqlite', beforeSync: async () => { if (!canLeave()) throw new Error(t("请先保存或处理便签草稿。")); setNoteOpen(false) }, onComplete: async () => { await reloadBoard(); await reloadNote() } },
-    datasourceProps: { config, draft, setDraft, notice, testingSource, onTest: testSource, onConnect: connectSource, onNew: () => { setDraft(emptyDatasource); setNotice(null) }, onEdit: (source) => { const { hasSavedPassword: _saved, ...editable } = source; setDraft({ ...emptyDatasource, ...editable, ssl: Boolean(editable.ssl) }); setNotice(null) } },
+    backupProps: { api, config, notify: notify, local: config.datasources.find((source) => source.id === identity.sourceId)?.type === 'sqlite', beforeSync: async () => { if (!canLeave()) throw new Error(t("请先保存或处理便签草稿。")); setNoteOpen(false) }, onComplete: async () => { await reloadBoard(); await reloadNote() } },
+    datasourceProps: { config, draft, setDraft, testingSource, onTest: testSource, onConnect: connectSource, onNew: () => { setDraft(emptyDatasource) }, onEdit: (source) => { const { hasSavedPassword: _saved, ...editable } = source; setDraft({ ...emptyDatasource, ...editable, ssl: Boolean(editable.ssl) }) } },
     columnProps: { onAdd: () => openAddConfig('column'), onEdit: (id) => openEditConfig('column', id), onDelete: (id) => requestDeleteConfig('column', id), onReorder: reorderColumn, onSetDefault: setDefaultColumn },
     projectProps: { onAddProject: () => openAddConfig('project'), onAddBranch: (id) => openAddConfig('project', id), onEdit: (id) => openEditConfig('project', id), onDelete: (id) => requestDeleteConfig('project', id) },
     priorityProps: { onAdd: () => openAddConfig('priority'), onEdit: (id) => openEditConfig('priority', id), onDelete: (id) => requestDeleteConfig('priority', id) },
   }
 
-  return <TooltipProvider><div className="flex h-full min-w-[1024px] flex-col bg-background">{legacy && board && <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-muted/40 px-8 py-3 text-sm"><span>{t("检测到浏览器旧数据。可导入当前账号的空工作空间，替换其看板配置；原浏览器副本保留。")}</span><Button size="sm" disabled={importing || noteSaving || noteDirty} onClick={importBrowserData}>{importing ? t("正在导入…") : t("导入浏览器旧数据")}</Button><Button size="sm" variant="ghost" onClick={() => setLegacy(null)}>{t("暂不导入")}</Button></div>}{loadError && <Alert variant="destructive" className="shrink-0 rounded-none"><AlertDescription>{message(loadError)}</AlertDescription></Alert>}<div className="min-h-0 flex-1">{!board ? <div className="p-8 text-sm text-muted-foreground">{loadError ? t("加载失败，请重试或退出后检查数据源。") : t("正在加载个人工作空间…")}</div> : page === 'board' ? <BoardPage board={board} onNew={newTask} onNewSubtask={newSubtask} onEdit={editTask} onMove={moveTask} onHistory={() => setHistoryOpen(true)} onConfig={() => setPage('config')} /> : <ConfigPage board={board} onBoard={() => setPage('board')} {...configProps} />}</div>{board && <><TaskDialog open={taskOpen} onOpenChange={setTaskOpen} value={taskValue} setValue={setTaskValue} board={board} onSave={saveTask} onDelete={() => setDeleteTarget({ type: 'task', id: taskValue.id, label: 'task' })} onOpenTask={editTask} onMove={moveTask} onNewSubtask={newSubtask} lockedCreate={lockedCreate} /><ConfigItemDialog value={configEditor} setValue={setConfigEditor} onSave={saveConfigEditor} onOpenChange={(open) => { if (!open) setConfigEditor(null) }} /><ConfirmDeleteDialog target={deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }} onConfirm={confirmDelete} /><HistorySheet open={historyOpen} onOpenChange={setHistoryOpen} board={board} /></>}<FloatingNote open={noteOpen} setOpen={setNoteOpen} content={latestNote.current} contentKey={noteContentKey} setContent={editNote} status={noteStatus} disabled={!noteLoaded || noteConflict || desktopClosing} /><Toast toast={toast} /><Notices items={notices} /></div></TooltipProvider>
+  return <TooltipProvider><div className="flex h-full min-w-[1024px] flex-col bg-background">{legacy && board && <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-muted/40 px-8 py-3 text-sm"><span>{t("检测到浏览器旧数据。可导入当前账号的空工作空间，替换其看板配置；原浏览器副本保留。")}</span><Button size="sm" disabled={importing || noteSaving || noteDirty} onClick={importBrowserData}>{importing ? t("正在导入…") : t("导入浏览器旧数据")}</Button><Button size="sm" variant="ghost" onClick={() => setLegacy(null)}>{t("暂不导入")}</Button></div>}<div className="min-h-0 flex-1">{!board ? <div className="p-8 text-sm text-muted-foreground">{loadError ? t("加载失败，请重试或退出后检查数据源。") : t("正在加载个人工作空间…")}</div> : page === 'board' ? <BoardPage board={board} onNew={newTask} onNewSubtask={newSubtask} onEdit={editTask} onMove={moveTask} onHistory={() => setHistoryOpen(true)} onConfig={() => setPage('config')} /> : <ConfigPage board={board} onBoard={() => setPage('board')} {...configProps} />}</div>{board && <><TaskDialog open={taskOpen} onOpenChange={setTaskOpen} value={taskValue} setValue={setTaskValue} board={board} onSave={saveTask} onDelete={() => setDeleteTarget({ type: 'task', id: taskValue.id, label: 'task' })} onOpenTask={editTask} onMove={moveTask} onNewSubtask={newSubtask} lockedCreate={lockedCreate} /><ConfigItemDialog value={configEditor} setValue={setConfigEditor} onSave={saveConfigEditor} onOpenChange={(open) => { if (!open) setConfigEditor(null) }} /><ConfirmDeleteDialog target={deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }} onConfirm={confirmDelete} /><HistorySheet open={historyOpen} onOpenChange={setHistoryOpen} board={board} /></>}<FloatingNote open={noteOpen} setOpen={setNoteOpen} content={latestNote.current} contentKey={noteContentKey} setContent={editNote} status={noteStatus} disabled={!noteLoaded || noteConflict || desktopClosing} /></div></TooltipProvider>
 }

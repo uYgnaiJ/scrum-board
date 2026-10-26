@@ -1,8 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist "server\data" mkdir "server\data"
-set "SCRUM_CANVAS_DATA_DIR=%~dp0server\data"
+rem Desktop launches always use the remembered desktop workspace.
+set "SCRUM_CANVAS_DATA_DIR="
+set "SCRUM_CANVAS_DESKTOP_PROFILE="
 if exist "src-tauri\target\release\scrum-canvas-desktop.exe" (
   start "" "src-tauri\target\release\scrum-canvas-desktop.exe"
   exit /b

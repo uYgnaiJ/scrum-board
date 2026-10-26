@@ -11,6 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+mod workspace;
 
 struct Backend(Mutex<Child>);
 impl Drop for Backend {
@@ -30,30 +31,12 @@ fn settings_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>>
 
 fn workspace(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let settings = settings_dir(app)?;
-    fs::create_dir_all(&settings)?;
-    let pointer = settings.join("workspace-path.txt");
-    if let Some(directory) = std::env::var_os("SCRUM_CANVAS_DATA_DIR") {
-        let directory = PathBuf::from(directory);
-        // Explicitly supplied locations must already exist: never silently open a new board.
-        let directory = directory.canonicalize()?;
-        if !directory.is_dir() {
-            return Err("Workspace is not a directory".into());
-        }
-        fs::write(pointer, directory.to_string_lossy().as_bytes())?;
-        return Ok(directory);
-    }
-    if pointer.exists() {
-        let directory = PathBuf::from(fs::read_to_string(pointer)?);
-        if !directory.is_dir() {
-            return Err(
-                "The saved workspace folder is missing. Restore it before starting.".into(),
-            );
-        }
-        return Ok(directory);
-    }
-    let directory = app.path().app_local_data_dir()?.join("data");
-    fs::create_dir_all(&directory)?;
-    Ok(directory)
+    // Explicit profile overrides are used by isolated smoke tests only. Normal
+    // desktop launches share the same data path, including launches from BAT.
+    let isolated = std::env::var_os("SCRUM_CANVAS_DESKTOP_PROFILE").is_some();
+    let initial = if isolated { std::env::var_os("SCRUM_CANVAS_DATA_DIR").map(PathBuf::from) } else { None };
+    let default = if isolated { settings.join("data") } else { app.path().app_local_data_dir()?.join("data") };
+    Ok(workspace::resolve(&settings, &default, initial.as_deref())?)
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -71,7 +54,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     };
     let logs = app.path().app_log_dir()?;
     fs::create_dir_all(&logs)?;
-    let log = fs::File::create(logs.join("backend.log"))?;
+    let log = fs::OpenOptions::new().create(true).append(true).open(logs.join("backend.log"))?;
     let mut command = Command::new(runtime.join("node.exe"));
     command
         .arg(runtime.join("server/index.cjs"))

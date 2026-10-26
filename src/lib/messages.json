@@ -1114,5 +1114,21 @@
   [
     "正在恢复本地数据，请稍后重试。",
     "A restore is in progress. Please try again later."
+  ],
+  [
+    "登录成功",
+    "Signed in successfully"
+  ],
+  [
+    "策略已保存",
+    "Backup policy saved"
+  ],
+  [
+    "加载失败",
+    "Failed to load"
+  ],
+  [
+    "保存失败",
+    "Failed to save"
   ]
 ]

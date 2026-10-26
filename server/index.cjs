@@ -7,6 +7,7 @@ const sync = require('./sync.cjs');
 const backup = require('./backup.cjs');
 const restore = require('./restore.cjs');
 const { DATA_DIR } = require('./storage.cjs');
+const { checkWorkspace } = require('./workspace-guard.cjs');
 
 const app = express();
 const PORT = Number(process.env.SCRUM_CANVAS_PORT || 4173);
@@ -218,6 +219,7 @@ async function start() {
     || locals.find((item) => item.id === config.activeDatasourceId)
     || locals.find((item) => item.database.startsWith('cloud-import-')) || locals[0]
     || { id: crypto.randomUUID(), name: '本地工作空间', type: 'sqlite', database: 'scrum-canvas.sqlite' };
+  checkWorkspace(config, source, DATA_DIR);
   await database.ensureSchema(source);
   if (!config.localDatasourceId && locals.length > 1) fs.writeFileSync(path.join(DATA_DIR, `config-before-single-local-${crypto.randomUUID()}.json`), JSON.stringify(config, null, 2), { flag: 'wx' });
   config.datasources = [source, ...config.datasources.filter((item) => item.type !== 'sqlite')];

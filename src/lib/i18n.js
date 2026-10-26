@@ -36,7 +36,7 @@ export function t(text, values = {}) {
 export function message(text) {
   const translated = t(text)
   if (dictionary.has(text) || translated !== text) return translated
-  if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|ECONNRESET|connection terminated/i.test(text)) return t('无法连接数据库，请检查地址、端口和网络。')
+  if (/ECONNREFUSED|ETIMEDOUT|ENOTFOUND|ECONNRESET|connection terminated|timeout expired/i.test(text)) return t('无法连接数据库，请检查地址、端口和网络。')
   if (/password authentication failed|access denied for user/i.test(text)) return t('数据库拒绝登录，请检查连接用户名和密码。')
   if (/Failed to fetch|NetworkError|fetch failed/i.test(text)) return t('网络连接失败，请检查本地服务是否运行。')
   if (language === 'en' && /[\u4e00-\u9fff]/.test(text)) return t('操作失败，请重试并检查连接设置。')

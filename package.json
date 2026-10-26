@@ -1,6 +1,6 @@
 {
   "name": "scrum-canvas",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "private": true,
   "description": "A browser-based local Scrum board for MySQL and PostgreSQL",
   "main": "server/index.cjs",
@@ -9,8 +9,8 @@
     "build": "vite build",
     "start": "npm run build && node server/index.cjs",
     "serve": "node server/index.cjs",
-    "check": "node --check server/index.cjs && node --check server/database.cjs && node --check server/user-data.cjs && node --check server/cloud-import.cjs && node --check server/sync.cjs && node --check server/sync-merge.cjs && node --check server/backup.cjs && node --check server/restore.cjs && vite build",
-    "test": "node --test server/database.test.cjs server/cloud-import.test.cjs server/sync.test.cjs server/backup.test.cjs server/restore.test.cjs",
+    "check": "node --check server/index.cjs && node --check server/database.cjs && node --check server/user-data.cjs && node --check server/cloud-import.cjs && node --check server/sync.cjs && node --check server/sync-merge.cjs && node --check server/backup.cjs && node --check server/restore.cjs && node --check server/workspace-guard.cjs && vite build",
+    "test": "node --test server/database.test.cjs server/cloud-import.test.cjs server/sync.test.cjs server/backup.test.cjs server/restore.test.cjs server/workspace-guard.test.cjs",
     "desktop:prepare": "npm run build && node scripts/prepare-desktop.cjs",
     "desktop:dev": "node scripts/desktop-command.cjs dev",
     "desktop:build": "node scripts/desktop-command.cjs build",
