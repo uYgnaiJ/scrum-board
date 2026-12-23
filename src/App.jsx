@@ -260,7 +260,21 @@ function ProjectTreeSelect({ projects, value, onChange, placeholder = t("Select 
 }
 
 function TaskDialog({ open, onOpenChange, value, setValue, board, onSave, onDelete, onOpenTask, onMove, onNewSubtask, lockedCreate }) {
+  const savingRef = useRef(false)
+  const [saving, setSaving] = useState(false)
   if (!value) return null
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!open || savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
+    try {
+      await onSave(event.currentTarget.elements.namedItem('title').value)
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
+  }
   const editing = Boolean(value.id)
   const locked = Boolean(lockedCreate) || (editing && Boolean(value.parent_id))
   const parents = board.tasks.filter((item) => !item.parent_id && item.id !== value.id)
@@ -268,12 +282,13 @@ function TaskDialog({ open, onOpenChange, value, setValue, board, onSave, onDele
   const subtasks = editing ? board.tasks.filter((item) => item.parent_id === value.id) : []
   const showSubtasks = editing && !value.parent_id
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!savingRef.current) onOpenChange(next) }}>
       <DialogContent aria-describedby={undefined} className={cn('max-h-[90vh] overflow-y-auto', showSubtasks ? 'sm:max-w-4xl' : 'sm:max-w-2xl')} onPointerDownOutside={(event) => event.preventDefault()} onInteractOutside={(event) => event.preventDefault()}>
         <DialogHeader><DialogTitle>{editing ? t("Edit task") : t("Create task")}</DialogTitle></DialogHeader>
-        <div className="flex gap-6">
-          <form className="grid flex-1 gap-3" onSubmit={(event) => { event.preventDefault(); onSave() }}>
-            <Input required maxLength={240} placeholder={t("Title")} value={value.title || ''} onChange={(event) => setValue({ ...value, title: event.target.value })} />
+        <div className="flex gap-6" inert={saving}>
+          <form className="grid flex-1 gap-3" onSubmit={submit} aria-busy={saving}>
+            {/* Keep keystrokes local; reset the draft when switching tasks or reopening. */}
+            <Input key={open ? value.id ?? 'new' : 'closed'} name="title" required maxLength={240} placeholder={t("Title")} defaultValue={value.title || ''} />
             <Textarea placeholder={t("Content")} value={value.content || ''} onChange={(event) => setValue({ ...value, content: event.target.value })} />
             <div className="grid grid-cols-2 gap-3">
               <DateHintInput hint={t("Request time")} value={inputDate(value.requested_at)} onChange={(event) => setValue({ ...value, requested_at: event.target.value })} />
@@ -285,7 +300,7 @@ function TaskDialog({ open, onOpenChange, value, setValue, board, onSave, onDele
             </div>
             {locked && value.parent_id ? <button type="button" onClick={() => parentTask && onOpenTask(parentTask)} className="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-muted/40 px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"><ArrowLeft className="size-3.5 shrink-0" /><span className="truncate">{parentTask?.title || t("Parent task")}</span></button> : <Select value={value.parent_id || '__main'} onValueChange={(parent_id) => setValue({ ...value, parent_id: parent_id === '__main' ? '' : parent_id })}><SelectTrigger className="w-full"><SelectValue placeholder={t("Parent task")} /></SelectTrigger><SelectContent><SelectItem value="__main">{t("This is a main task")}</SelectItem>{parents.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent></Select>}
             {editing && <div className="flex gap-6 border-t pt-3 text-[10px] text-muted-foreground"><span>{t("Created")} {dateTime(value.created_at)}</span><span>{t("Edited")} {dateTime(value.updated_at)}</span></div>}
-            <DialogFooter className="items-center sm:justify-between">{editing ? <Button type="button" variant="link" className="text-destructive hover:text-destructive" onClick={onDelete}>{t("Delete")}</Button> : <span />}<Button type="submit">{editing ? t("Save changes") : t("Create task")}</Button></DialogFooter>
+            <DialogFooter className="items-center sm:justify-between">{editing ? <Button type="button" variant="link" className="text-destructive hover:text-destructive" onClick={onDelete}>{t("Delete")}</Button> : <span />}<Button type="submit" disabled={saving}>{editing ? t("Save changes") : t("Create task")}</Button></DialogFooter>
           </form>
           {showSubtasks && (
             <aside className="hidden w-80 shrink-0 border-l pl-5 sm:block">
@@ -676,9 +691,9 @@ function Workspace({ initialConfig, identity, notify }) {
     setTaskOpen(true)
   }
 
-  const saveTask = async () => {
+  const saveTask = async (title) => {
     try {
-      const payload = { ...taskValue, expected_finish: toDate(taskValue.expected_finish), requested_at: toDate(taskValue.requested_at), parent_id: taskValue.parent_id || null, boardVersion: board.version }
+      const payload = { ...taskValue, title, expected_finish: toDate(taskValue.expected_finish), requested_at: toDate(taskValue.requested_at), parent_id: taskValue.parent_id || null, boardVersion: board.version }
       setBoard(await api(taskValue.id ? '/tasks/' + taskValue.id : '/tasks', { method: taskValue.id ? 'PUT' : 'POST', body: payload }))
       setTaskOpen(false); notify(t("任务已保存"))
     } catch (error) { notify(error.message, true); setLoadError(error.message) }
